@@ -1,0 +1,113 @@
+# The same pipeline on GitHub Actions:
+# [test on Node 20 + 22 ‖ secret scan] → build image + smoke test → push to GHCR
+#   → deploy to staging (run the published image) → deploy to production (GitHub Pages, can require approval)
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-node${{ matrix.node }}
+          path: app/test-results.xml
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/secret-scan.sh
+
+  build:
+    name: Build image + smoke test
+    needs: [test, secret-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t bmw-m4-site:$VERSION app
+      - name: Smoke test the image
+        run: |
+          docker run -d --name smoke -p 3000:3000 -e APP_ENV=ci -e APP_VERSION=$VERSION bmw-m4-site:$VERSION
+          for i in $(seq 1 15); do curl -sf localhost:3000/health && break; sleep 2; done
+          curl -sf localhost:3000/health
+          curl -s localhost:3000/api/info; echo
+      - name: Push to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bmw-m4-site
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag bmw-m4-site:$VERSION $IMAGE:$VERSION
+          docker tag bmw-m4-site:$VERSION $IMAGE:latest
+          docker push $IMAGE:$VERSION
+          docker push $IMAGE:latest
+          echo "Pushed $IMAGE:$VERSION" >> $GITHUB_STEP_SUMMARY
+
+  deploy-staging:
+    name: Deploy to staging
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      packages: read
+    steps:
+      - name: Pull the published image and check it
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bmw-m4-site:$VERSION
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker run -d --name staging -p 8082:3000 -e APP_ENV=staging -e APP_VERSION=$VERSION $IMAGE
+          for i in $(seq 1 15); do curl -sf localhost:8082/health && break; sleep 2; done
+          curl -sf localhost:8082/health
+          echo "✔ staging runs $IMAGE" >> $GITHUB_STEP_SUMMARY
+
+  deploy-production:
+    name: Deploy to production (GitHub Pages)
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp the version into the page
+        run: sed -i "s|<body>|<body data-version=\"$VERSION\">|" app/public/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/public
+      - id: deployment
+        uses: actions/deploy-pages@v4
