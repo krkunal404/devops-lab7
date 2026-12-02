@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMW M4 · Fan Page</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="nav">
+    <span class="brand">M4<small>fan page</small></span>
+    <nav>
+      <a href="#specs">Specs</a>
+      <a href="#history">History</a>
+      <a href="#pipeline">Pipeline</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Twin-turbo · Inline-6 · Rear or xDrive</p>
+      <h1>BMW <span class="outline">M4</span></h1>
+      <p class="lede">The coupé built from the M3 tradition: a 3.0-litre straight-six, eight gears and a chassis tuned for the Nürburgring.</p>
+      <div class="speed" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <section id="specs" class="section">
+      <h2>Competition (G82) by the numbers</h2>
+      <div class="grid">
+        <div class="card"><b>503</b><span>horsepower</span></div>
+        <div class="card"><b>650</b><span>Nm of torque</span></div>
+        <div class="card"><b>3.9 s</b><span>0–100 km/h</span></div>
+        <div class="card"><b>290</b><span>km/h top speed*</span></div>
+        <div class="card"><b>S58</b><span>3.0L twin-turbo I6</span></div>
+        <div class="card"><b>8</b><span>speed M Steptronic</span></div>
+      </div>
+      <p class="note">*with the M Driver's Package; 250 km/h limited otherwise.</p>
+    </section>
+
+    <section id="history" class="section">
+      <h2>Generations</h2>
+      <ol class="timeline">
+        <li><b>2014</b><span>F82 M4: the M3 coupé gets its own name. S55 twin-turbo six, 431 hp.</span></li>
+        <li><b>2021</b><span>G82 M4: new S58 engine, up to 503 hp, optional xDrive all-wheel drive.</span></li>
+        <li><b>2022</b><span>M4 CSL: lighter, 543 hp, a lap-time special.</span></li>
+        <li><b>2024</b><span>M4 CS joins the range with the CSL's power.</span></li>
+      </ol>
+    </section>
+
+    <section id="pipeline" class="section">
+      <h2>Delivered by CI/CD</h2>
+      <p>Every change to this page is tested, built into a Docker image, deployed to staging, approved and released to production by <b>Jenkins</b> and <b>GitHub Actions</b>.</p>
+      <div class="status">
+        <div><span>Environment</span><b id="env">…</b></div>
+        <div><span>Version</span><b id="version">…</b></div>
+        <div><span>Served by</span><b id="host">…</b></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Unofficial student DevOps project. Not affiliated with or endorsed by BMW AG.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
