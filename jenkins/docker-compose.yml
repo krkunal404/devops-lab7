@@ -1,0 +1,23 @@
+# Starts Jenkins on http://localhost:8080 (login admin / admin123).
+services:
+  jenkins:
+    build: .
+    image: bmw-m4-jenkins
+    container_name: jenkins
+    # root only so Jenkins can use the Docker socket. Fine for a lab, never in production.
+    user: root
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - cicd-net
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+
+networks:
+  cicd-net:
+    name: cicd-net
